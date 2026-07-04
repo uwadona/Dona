@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>RwaConnect</title>
+</head>
+<body>
+
+<h1>RwaConnect</h1>
+
+<!-- MENU -->
+<div style="background:#ddd; padding:10px;">
+  <button onclick="showHome()">Home</button>
+  <button onclick="showProfile()">Profile</button>
+  <button onclick="showNotifications()">Notifications</button>
+  <button onclick="showSettings()">Settings</button>
+</div>
+
+<hr>
+
+<!-- SIGN UP -->
+<h3>Sign Up</h3>
+<input id="su_user" placeholder="username">
+<input id="su_pass" type="password" placeholder="password">
+<button onclick="signup()">Sign Up</button>
+
+<!-- LOGIN -->
+<h3>Login</h3>
+<input id="li_user" placeholder="username">
+<input id="li_pass" type="password">
+<button onclick="login()">Login</button>
+
+<p id="msg"></p>
+
+<hr>
+
+<!-- APP -->
+<div id="app" style="display:none;">
+
+  <!-- HOME -->
+  <div id="homePage">
+    <h3>Create Post</h3>
+    <input id="postInput" placeholder="What's on your mind?">
+    <button onclick="addPost()">Post</button>
+
+    <h3>Feed</h3>
+    <div id="feed"></div>
+  </div>
+
+  <!-- PROFILE -->
+  <div id="profilePage" style="display:none;">
+    <h2>Profile</h2>
+    <p id="profileName"></p>
+
+    <h3>Follow users</h3>
+    <div id="userList"></div>
+  </div>
+
+  <!-- NOTIFICATIONS -->
+  <div id="notifPage" style="display:none;">
+    <h2>Notifications</h2>
+    <div id="notifList"></div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div id="settingsPage" style="display:none;">
+    <h2>Settings</h2>
+    <button onclick="logout()">Logout</button>
+  </div>
+
+</div>
+
+<script>
+
+let users = JSON.parse(localStorage.getItem("users")) || [];
+let posts = JSON.parse(localStorage.getItem("posts")) || [];
+let notifications = JSON.parse(localStorage.getItem("notifications")) || [];
+let follows = JSON.parse(localStorage.getItem("follows")) || {};
+
+/* SIGN UP */
+function signup() {
+  let u = su_user.value;
+  let p = su_pass.value;
+
+  users.push({username:u, password:p});
+  localStorage.setItem("users", JSON.stringify(users));
+
+  alert("Account created");
+}
+
+/* LOGIN */
+function login() {
+  let u = li_user.value;
+  let p = li_pass.value;
+
+  for (let user of users) {
+    if (user.username === u && user.password === p) {
+
+      localStorage.setItem("currentUser", u);
+      document.getElementById("app").style.display = "block";
+      document.getElementById("msg").innerHTML = "Login successful ✅";
+
+      showHome();
+      loadFeed();
+      loadUsers();
+      loadNotifications();
+      return;
+    }
+  }
+
+  document.getElementById("msg").innerHTML = "Wrong login ❌";
+}
+
+/* LOGOUT */
+function logout() {
+  localStorage.removeItem("currentUser");
+  location.reload();
+}
+
+/* POSTS */
+function addPost() {
+  let text = postInput.value;
+  let user = localStorage.getItem("currentUser");
+
+  posts.push({user:user, text:text, likes:0});
+  localStorage.setItem("posts", JSON.stringify(posts));
+
+  postInput.value = "";
+  loadFeed();
+}
+
+function loadFeed() {
+  feed.innerHTML = "";
+
+  posts.forEach((p,i)=>{
+    feed.innerHTML += `
+      <div style="border:1px solid gray; margin:5px; padding:5px;">
+        <b>${p.user}</b><br>
+        ${p.text}<br>
+        ❤️ ${p.likes}
+        <button onclick="likePost(${i})">Like</button>
+      </div>
+    `;
+  });
+}
+
+function likePost(i) {
+  posts[i].likes++;
+  localStorage.setItem("posts", JSON.stringify(posts));
+
+  let owner = posts[i].user;
+  addNotification(owner, "Someone liked your post ❤️");
+
+  loadFeed();
+}
+
+/* FOLLOW SYSTEM */
+function loadUsers() {
+  userList.innerHTML = "";
+
+  users.forEach(u=>{
+    if(u.username !== localStorage.getItem("currentUser")){
+      userList.innerHTML += `
+        <div>
+          ${u.username}
+          <button onclick="followUser('${u.username}')">Follow</button>
+        </div>
+      `;
+    }
+  });
+}
+
+function followUser(name) {
+  let me = localStorage.getItem("currentUser");
+
+  if(!follows[me]) follows[me] = [];
+
+  follows[me].push(name);
+  localStorage.setItem("follows", JSON.stringify(follows));
+
+  addNotification(name, me + " started following you 👥");
+
+  alert("Followed " + name);
+}
+
+/* NOTIFICATIONS */
+function addNotification(user, text) {
+  notifications.push({user:user, text:text});
+  localStorage.setItem("notifications", JSON.stringify(notifications));
+}
+
+function loadNotifications() {
+  notifList.innerHTML = "";
+
+  notifications.forEach(n=>{
+    notifList.innerHTML += `
+      <div style="border-bottom:1px solid
